@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Whack‑a‑Blob — Mini O‘yin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f172a;          /* slate-900 */
+      --card:#111827cc;      /* semi-dark */
+      --accent:#22d3ee;      /* cyan-400 */
+      --accent-2:#a78bfa;    /* violet-400 */
+      --text:#e5e7eb;        /* gray-200 */
+      --muted:#94a3b8;       /* slate-400 */
+      --good:#34d399;        /* green-400 */
+      --bad:#f87171;         /* red-400 */
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:24px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter,system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", sans-serif;
+      background: radial-gradient(1200px 800px at 80% -10%, #1f2937 0%, #0b1022 50%, var(--bg) 100%);
+      color:var(--text); display:flex; flex-direction:column; min-height:100vh;
+    }
+    header{
+      position:sticky; top:0; z-index:10; backdrop-filter:saturate(140%) blur(10px);
+      background:linear-gradient(180deg, rgba(17,24,39,.85), rgba(17,24,39,.55));
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .wrap{max-width:1100px; margin:0 auto; padding:16px 20px;}
+    .brand{display:flex; align-items:center; gap:12px;}
+    .logo{width:38px; height:38px; border-radius:14px; background:linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow:var(--shadow);}    
+    .title{font-weight:800; letter-spacing:.3px; font-size:1.25rem}
+    main{flex:1; display:grid; place-items:center; padding:24px;}
+    .card{width:min(920px, 100%); background:linear-gradient(180deg, rgba(17,24,39,.85), rgba(17,24,39,.65)); box-shadow:var(--shadow); border:1px solid rgba(255,255,255,.08); border-radius:var(--radius); overflow:hidden;}
+    .card-head{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:20px 22px; border-bottom:1px solid rgba(255,255,255,.06)}
+    .controls{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+    .btn{appearance:none; border:none; padding:10px 14px; border-radius:14px; background:linear-gradient(135deg, var(--accent), var(--accent-2)); color:#00131a; font-weight:800; cursor:pointer; transition:transform .06s ease, filter .2s ease; box-shadow:0 6px 18px rgba(34,211,238,.35);} 
+    .btn:active{transform:translateY(1px)}
+    .btn.secondary{background:#1f2937; color:var(--text); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+    .select,input[type="range"]{background:#0b1222; color:var(--text); border:1px solid rgba(255,255,255,.08); padding:10px 12px; border-radius:12px}
+    .stat{display:flex; align-items:center; gap:8px; background:#0b1222; border:1px solid rgba(255,255,255,.08); padding:8px 12px; border-radius:12px; min-width:110px; justify-content:center}
+    .badge{font-weight:800; background:linear-gradient(135deg, var(--accent), var(--accent-2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent}
+
+    .grid{position:relative; aspect-ratio:1/1; width:min(680px, 92vw); margin:20px auto; display:grid; gap:14px; padding:18px;}
+    .grid::before{content:""; position:absolute; inset:0; border-radius:calc(var(--radius) - 6px); background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border:1px solid rgba(255,255,255,.08); box-shadow:inset 0 0 60px rgba(0,0,0,.25);}
+    .cell{display:grid; place-items:center; border-radius:18px; background:radial-gradient(200px 160px at 50% 0%, rgba(255,255,255,.08), rgba(255,255,255,.02)); border:1px solid rgba(255,255,255,.06); position:relative; overflow:hidden}
+
+    .blob{position:absolute; width:0; height:0; border-radius:50%; transform:translate(-50%, -50%); opacity:0; pointer-events:auto;}
+    .blob.show{animation:pop .18s ease-out forwards}
+    @keyframes pop{from{opacity:0; width:0; height:0} to{opacity:1; width:80px; height:80px}}
+    @keyframes shrink{to{opacity:0; width:0; height:0}}
+
+    .hud{display:flex; flex-wrap:wrap; gap:12px; justify-content:center; padding:0 22px 20px}
+
+    footer{color:var(--muted); border-top:1px solid rgba(255,255,255,.06)}
+    footer .wrap{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px}
+    a{color:var(--accent)}
+
+    /* Responsive tweaks */
+    @media (max-width:520px){
+      .title{font-size:1.05rem}
+      .btn{padding:9px 12px}
+      .grid{gap:10px; padding:12px}
+      .cell{border-radius:14px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div class="title">Whack‑a‑Blob — tezkorlik va aniqlik trenajyori</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="gameTitle">
+      <div class="card-head">
+        <h1 id="gameTitle" style="margin:0; font-size:1.15rem">Maqsad: paydo bo‘lgan blobni tez bosib, balni oshirish!</h1>
+        <div class="controls" role="group" aria-label="O‘yin boshqaruvlari">
+          <button class="btn" id="startBtn">Boshlash</button>
+          <button class="btn secondary" id="pauseBtn" disabled>Pauza</button>
+          <label class="stat" title="Qiyinchilik">
+            Qiyinlik:
+            <select id="difficulty" class="select" aria-label="Qiyinlik">
+              <option value="easy">Oson</option>
+              <option value="normal" selected>O‘rtacha</option>
+              <option value="hard">Qiyin</option>
+              <option value="insane">Insane 😈</option>
+            </select>
+          </label>
+          <label class="stat" title="Maydon o‘lchami">
+            Grid:
+            <select id="gridSize" class="select" aria-label="Grid o‘lchami">
+              <option value="3">3×3</option>
+              <option value="4" selected>4×4</option>
+              <option value="5">5×5</option>
+            </select>
+          </label>
+          <label class="stat" title="Sessiya davomiyligi">
+            Vaqt:
+            <select id="duration" class="select" aria-label="O‘yin davomiyligi">
+              <option value="30">30s</option>
+              <option value="45" selected>45s</option>
+              <option value="60">60s</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid" id="grid" aria-live="polite" aria-label="O‘yin maydoni"></div>
+
+      <div class="hud">
+        <div class="stat">⏱️ Vaqt: <span class="badge" id="time">00:00</span></div>
+        <div class="stat">🎯 Ball: <span class="badge" id="score">0</span></div>
+        <div class="stat">💔 Xatolar: <span class="badge" id="misses">0/5</span></div>
+        <div class="stat">🏆 Rekord: <span class="badge" id="best">0</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>© <span id="year"></span> Javohir uchun mini o‘yin. UI: <a href="#">custom</a>. Hech qanday kutubxona ishlatilmagan.</p>
+      <p>Maslahat: mobil qurilmada ham ishlaydi — blobni tez-tez bos!</p>
+    </div>
+  </footer>
+
+  <script>
+    // ======= Helperlar
+    const $ = (sel, p=document) => p.querySelector(sel);
+    const $$ = (sel, p=document) => [...p.querySelectorAll(sel)];
+
+    // ======= Holat
+    const state = {
+      started:false,
+      paused:false,
+      gridSize:4,
+      duration:45,
+      timeLeft:45,
+      score:0,
+      misses:0,
+      maxMiss:5,
+      best: Number(localStorage.getItem('blob_best') || 0),
+      spawnMs: 850,
+      hideMs: 850,
+      timerId:null,
+      loopId:null,
+      activeCell:null,
+    };
+
+    // ======= Elementlar
+    const grid = $('#grid');
+    const startBtn = $('#startBtn');
+    const pauseBtn = $('#pauseBtn');
+    const difficulty = $('#difficulty');
+    const gridSizeSel = $('#gridSize');
+    const durationSel = $('#duration');
+
+    const timeEl = $('#time');
+    const scoreEl = $('#score');
+    const missEl = $('#misses');
+    const bestEl = $('#best');
+    $('#year').textContent = new Date().getFullYear();
+    bestEl.textContent = state.best;
+
+    // ======= Grid yaratish
+    function buildGrid(size){
+      grid.innerHTML = '';
+      grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+      grid.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+      const total = size*size;
+      for(let i=0;i<total;i++){
+        const cell = document.createElement('button');
+        cell.className = 'cell';
+        cell.setAttribute('aria-label', `Katak ${i+1}`);
+        cell.addEventListener('click', onCellClick);
+        grid.appendChild(cell);
+      }
+    }
+
+    // ======= Qiyinlik sozlamalari
+    function applyDifficulty(mode){
+      const map = {
+        easy:{spawn:950, hide:1000},
+        normal:{spawn:800, hide:850},
+        hard:{spawn:650, hide:700},
+        insane:{spawn:480, hide:520},
+      };
+      const d = map[mode] || map.normal;
+      state.spawnMs = d.spawn; state.hideMs = d.hide;
+    }
+
+    // ======= Format
+    const fmt = s => s<10?`0${s}`:String(s);
+    function renderHUD(){
+      timeEl.textContent = `${fmt(Math.floor(state.timeLeft/60))}:${fmt(state.timeLeft%60)}`;
+      scoreEl.textContent = state.score;
+      missEl.textContent = `${state.misses}/${state.maxMiss}`;
+      bestEl.textContent = state.best;
+    }
+
+    // ======= O'yin sikli
+    function startGame(){
+      if(state.started) return;
+      state.started = true; state.paused=false;
+      startBtn.textContent = 'Qayta boshlash';
+      pauseBtn.disabled = false; pauseBtn.textContent = 'Pauza';
+      state.timeLeft = state.duration; state.score=0; state.misses=0;
+      renderHUD();
+      loop();
+      state.timerId = setInterval(()=>{
+        if(state.paused) return;
+        state.timeLeft--;
+        renderHUD();
+        if(state.timeLeft<=0) endGame();
+      },1000);
+    }
+
+    function endGame(message){
+      clearInterval(state.timerId); state.timerId=null;
+      clearTimeout(state.loopId); state.loopId=null;
+      state.started=false; state.paused=false;
+      pauseBtn.disabled=true; 
+      clearBlob();
+      if(state.score>state.best){
+        state.best = state.score; localStorage.setItem('blob_best', state.best);
+      }
+      renderHUD();
+      const msg = message || `O'yin tugadi! Ball: ${state.score}.`;
+      toast(msg + (state.score===state.best? ' 🏆 Yangi rekord!':''));
+    }
+
+    function loop(){
+      if(state.paused) { state.loopId = setTimeout(loop, 150); return; }
+      spawnBlob();
+      state.loopId = setTimeout(loop, state.spawnMs);
+    }
+
+    function spawnBlob(){
+      clearBlob();
+      const cells = $$('.cell', grid);
+      const idx = Math.floor(Math.random()*cells.length);
+      const cell = cells[idx];
+      state.activeCell = cell;
+      const b = document.createElement('div');
+      b.className = 'blob show';
+      b.style.left = Math.floor(20+Math.random()*60)+'%';
+      b.style.top = Math.floor(20+Math.random()*60)+'%';
+      // Rang gradienti
+      const c1 = `hsl(${Math.floor(Math.random()*360)} 90% 60%)`;
+      const c2 = `hsl(${Math.floor(Math.random()*360)} 90% 50%)`;
+      b.style.background = `radial-gradient(closest-side, ${c1}, ${c2})`;
+      b.style.boxShadow = '0 10px 30px rgba(0,0,0,.35)';
+      b.setAttribute('aria-label','Blob');
+      b.addEventListener('click', onBlobHit);
+      cell.appendChild(b);
+
+      // Vaqtida bosolmasa -> miss
+      setTimeout(()=>{
+        if(!b.isConnected || state.paused || !state.started) return;
+        b.style.animation = 'shrink .18s ease-in forwards';
+        setTimeout(()=>{ if(b.isConnected) b.remove(); }, 200);
+        state.misses++;
+        flash(cell, 'miss');
+        if(state.misses>=state.maxMiss) endGame('Juda ko‘p xato :(');
+        renderHUD();
+      }, state.hideMs);
+    }
+
+    function clearBlob(){
+      if(state.activeCell){
+        const old = $('.blob', state.activeCell);
+        if(old) old.remove();
+        state.activeCell=null;
+      }
+    }
+
+    function onBlobHit(e){
+      if(!state.started || state.paused) return;
+      state.score++;
+      const cell = e.currentTarget.parentElement;
+      flash(cell, 'hit');
+      e.currentTarget.remove();
+      renderHUD();
+    }
+
+    function onCellClick(e){
+      const hasBlob = e.currentTarget.querySelector('.blob');
+      if(!hasBlob && state.started && !state.paused){
+        state.misses++;
+        flash(e.currentTarget, 'miss');
+        renderHUD();
+        if(state.misses>=state.maxMiss) endGame('Juda ko‘p xato :(');
+      }
+    }
+
+    function flash(cell, type){
+      const ring = document.createElement('span');
+      ring.style.position='absolute'; ring.style.left='50%'; ring.style.top='50%'; ring.style.transform='translate(-50%,-50%)';
+      ring.style.borderRadius='50%'; ring.style.pointerEvents='none';
+      ring.style.width='10px'; ring.style.height='10px';
+      ring.style.border = `3px solid ${type==='hit'? 'var(--good)': 'var(--bad)'}`;
+      ring.style.opacity='.9';
+      ring.style.animation='ring 380ms ease-out forwards';
+      cell.appendChild(ring);
+      const st = document.createElement('style');
+      st.textContent = `@keyframes ring{to{opacity:0; transform:translate(-50%,-50%) scale(5)}}`;
+      document.head.appendChild(st);
+      setTimeout(()=>{ ring.remove(); st.remove(); }, 420);
+    }
+
+    function toast(text){
+      const t = document.createElement('div');
+      t.textContent = text;
+      t.style.position='fixed'; t.style.left='50%'; t.style.bottom='26px'; t.style.transform='translateX(-50%)';
+      t.style.background='rgba(17,24,39,.92)'; t.style.border='1px solid rgba(255,255,255,.1)';
+      t.style.padding='10px 14px'; t.style.borderRadius='12px'; t.style.boxShadow='var(--shadow)';
+      t.style.zIndex='9999'; t.style.fontWeight='600';
+      document.body.appendChild(t);
+      setTimeout(()=>{ t.style.transition='opacity .5s'; t.style.opacity='0'; }, 1600);
+      setTimeout(()=> t.remove(), 2200);
+    }
+
+    // ======= Eventlar
+    startBtn.addEventListener('click', ()=>{
+      state.gridSize = Number(gridSizeSel.value);
+      state.duration = Number(durationSel.value);
+      applyDifficulty(difficulty.value);
+      buildGrid(state.gridSize);
+      startGame();
+    });
+
+    pauseBtn.addEventListener('click', ()=>{
+      if(!state.started) return;
+      state.paused = !state.paused;
+      pauseBtn.textContent = state.paused? 'Davom ettirish' : 'Pauza';
+      toast(state.paused? 'Pauza' : 'Davom etmoqda');
+    });
+
+    difficulty.addEventListener('change', ()=>applyDifficulty(difficulty.value));
+    gridSizeSel.addEventListener('change', ()=>buildGrid(Number(gridSizeSel.value)));
+    durationSel.addEventListener('change', ()=> state.duration = Number(durationSel.value));
+
+    // Klaviatura: Space - pauza, R - restart
+    document.addEventListener('keydown', (e)=>{
+      if(e.code==='Space') { e.preventDefault(); if(!pauseBtn.disabled) pauseBtn.click(); }
+      if(['KeyR','Enter'].includes(e.code)) { startBtn.click(); }
+    });
+
+    // Dastlabki grid
+    applyDifficulty('normal');
+    buildGrid(state.gridSize);
+    renderHUD();
+  </script>
+</body>
+</html>
